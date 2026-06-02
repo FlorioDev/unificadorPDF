@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Unificador de PDFs</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f5f2;
+    --surface: #ffffff;
+    --surface2: #f0efe9;
+    --border: rgba(0,0,0,0.1);
+    --border-strong: rgba(0,0,0,0.2);
+    --text: #1a1a18;
+    --text-muted: #6b6b65;
+    --blue: #185FA5;
+    --blue-light: #E6F1FB;
+    --blue-dark: #0C447C;
+    --green: #0F6E56;
+    --green-light: #EAF3DE;
+    --green-dark: #085041;
+    --red: #A32D2D;
+    --red-light: #FCEBEB;
+    --amber-light: #FAEEDA;
+    --amber: #BA7517;
+  }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem 4rem;
+  }
+
+  .app {
+    max-width: 700px;
+    margin: 0 auto;
+  }
+
+  .header {
+    margin-bottom: 2rem;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .header-icon {
+    width: 48px; height: 48px;
+    background: var(--blue);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .header-icon i { color: #fff; font-size: 26px; }
+  .header h1 { font-size: 22px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+  .header p { font-size: 14px; color: var(--text-muted); }
+
+  .drop-zone {
+    border: 2px dashed var(--border-strong);
+    border-radius: 14px;
+    background: var(--surface);
+    padding: 3rem 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    outline: none;
+  }
+  .drop-zone:hover, .drop-zone:focus, .drop-zone.drag-over {
+    border-color: var(--blue);
+    background: var(--blue-light);
+  }
+  .drop-zone i { font-size: 40px; color: var(--blue); margin-bottom: 14px; display: block; }
+  .drop-zone .dz-title { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .drop-zone .dz-sub { font-size: 13px; color: var(--text-muted); }
+  .drop-zone input { display: none; }
+
+  .section { margin-top: 1.5rem; }
+
+  .section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .section-label { font-size: 13px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .clear-btn {
+    font-size: 12px; font-weight: 500; color: var(--red);
+    background: none; border: none; cursor: pointer;
+    padding: 3px 8px; border-radius: 6px; display: flex; align-items: center; gap: 4px;
+  }
+  .clear-btn:hover { background: var(--red-light); }
+
+  .hint-row {
+    font-size: 12px; color: var(--text-muted);
+    display: flex; align-items: center; gap: 5px;
+    margin-bottom: 10px;
+  }
+
+  .file-list { display: flex; flex-direction: column; gap: 6px; }
+
+  .file-item {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    cursor: grab;
+    user-select: none;
+    transition: box-shadow 0.12s, border-color 0.12s, opacity 0.12s;
+  }
+  .file-item:hover { border-color: var(--border-strong); }
+  .file-item:active { cursor: grabbing; }
+  .file-item.dragging { opacity: 0.35; }
+  .file-item.drag-over { border-color: var(--blue); background: var(--blue-light); box-shadow: 0 0 0 2px var(--blue); }
+
+  .drag-handle { color: var(--text-muted); font-size: 18px; flex-shrink: 0; }
+  .file-icon { color: #E24B4A; font-size: 22px; flex-shrink: 0; }
+  .file-info { flex: 1; min-width: 0; }
+  .file-name { font-size: 14px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .file-size { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+
+  .order-badge {
+    font-size: 11px; font-weight: 600; padding: 2px 9px;
+    background: var(--blue-light); color: var(--blue);
+    border-radius: 20px; flex-shrink: 0; min-width: 28px; text-align: center;
+  }
+  .remove-btn {
+    background: none; border: none; cursor: pointer;
+    color: var(--text-muted); font-size: 18px;
+    padding: 3px; border-radius: 6px; line-height: 1; flex-shrink: 0;
+    display: flex; align-items: center;
+    transition: color 0.1s, background 0.1s;
+  }
+  .remove-btn:hover { color: var(--red); background: var(--red-light); }
+
+  .settings-row {
+    display: flex; align-items: center; gap: 10px;
+    margin-top: 1.25rem;
+  }
+  .settings-row label { font-size: 13px; color: var(--text-muted); white-space: nowrap; }
+  .settings-row input[type="text"] {
+    flex: 1; font-size: 14px; padding: 8px 12px;
+    border: 0.5px solid var(--border-strong);
+    border-radius: 8px; color: var(--text);
+    background: var(--surface); outline: none;
+    transition: border-color 0.15s;
+  }
+  .settings-row input[type="text"]:focus { border-color: var(--blue); box-shadow: 0 0 0 2px rgba(24,95,165,0.12); }
+  .settings-row .ext { font-size: 13px; color: var(--text-muted); font-weight: 500; }
+
+  .actions { margin-top: 1.25rem; display: flex; gap: 10px; flex-wrap: wrap; }
+
+  .btn-merge {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 11px 22px; font-size: 14px; font-weight: 600;
+    background: var(--blue); color: #fff;
+    border: none; border-radius: 10px; cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .btn-merge:hover { background: var(--blue-dark); }
+  .btn-merge:active { transform: scale(0.98); }
+  .btn-merge:disabled { background: #b0b0aa; cursor: not-allowed; }
+  .btn-merge i { font-size: 18px; }
+
+  .btn-download {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 11px 22px; font-size: 14px; font-weight: 600;
+    background: var(--green); color: #fff;
+    border: none; border-radius: 10px; cursor: pointer;
+    text-decoration: none; transition: background 0.15s, transform 0.1s;
+  }
+  .btn-download:hover { background: var(--green-dark); }
+  .btn-download:active { transform: scale(0.98); }
+  .btn-download i { font-size: 18px; }
+
+  .status-box {
+    margin-top: 1rem; padding: 11px 14px;
+    border-radius: 10px; font-size: 13px;
+    display: none; align-items: center; gap: 8px;
+  }
+  .status-box.info    { display: flex; background: var(--blue-light);  color: var(--blue-dark);  border: 0.5px solid #B5D4F4; }
+  .status-box.success { display: flex; background: var(--green-light); color: var(--green-dark); border: 0.5px solid #C0DD97; }
+  .status-box.error   { display: flex; background: var(--red-light);   color: var(--red);        border: 0.5px solid #F7C1C1; }
+  .status-box.loading { display: flex; background: var(--surface2);    color: var(--text-muted); border: 0.5px solid var(--border); }
+  .status-box i { font-size: 16px; flex-shrink: 0; }
+
+  .progress-wrap { margin-top: 10px; height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; display: none; }
+  .progress-bar  { height: 100%; background: var(--blue); border-radius: 3px; transition: width 0.2s; width: 0%; }
+
+  .empty-state {
+    text-align: center; padding: 3rem 1rem;
+    font-size: 13px; color: var(--text-muted);
+  }
+
+  #fileListSection { display: none; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="header-icon"><i class="ti ti-files"></i></div>
+    <div>
+      <h1>Unificador de PDFs</h1>
+      <p>Adicione arquivos PDF, organize a ordem desejada e baixe o arquivo unificado.</p>
+    </div>
+  </div>
+
+  <div class="drop-zone" id="dropZone" tabindex="0" role="button" aria-label="Área para adicionar PDFs">
+    <i class="ti ti-cloud-upload"></i>
+    <p class="dz-title">Clique ou arraste arquivos PDF aqui</p>
+    <p class="dz-sub">Múltiplos arquivos são suportados</p>
+    <input type="file" id="fileInput" accept=".pdf" multiple />
+  </div>
+
+  <div id="fileListSection">
+    <div class="section">
+      <div class="section-header">
+        <span class="section-label" id="fileCount">0 arquivos</span>
+        <button class="clear-btn" onclick="clearAll()">
+          <i class="ti ti-trash" style="font-size:13px;"></i> Limpar tudo
+        </button>
+      </div>
+      <p class="hint-row"><i class="ti ti-grip-vertical" style="font-size:14px;"></i> Arraste para reordenar</p>
+      <div class="file-list" id="fileList"></div>
+    </div>
+
+    <div class="settings-row">
+      <label for="outputName">Nome do arquivo:</label>
+      <input type="text" id="outputName" value="unificado" placeholder="nome do arquivo" />
+      <span class="ext">.pdf</span>
+    </div>
+
+    <div class="actions">
+      <button class="btn-merge" id="mergeBtn" onclick="mergePDFs()">
+        <i class="ti ti-layout-list"></i> Unificar PDFs
+      </button>
+      <a id="downloadLink" class="btn-download" style="display:none;" download>
+        <i class="ti ti-download"></i> Baixar arquivo unificado
+      </a>
+    </div>
+
+    <div class="status-box" id="statusBox"></div>
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+  </div>
+
+  <div class="empty-state" id="emptyState">
+    Nenhum arquivo adicionado ainda.
+  </div>
+
+</div>
+
+<script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script>
+  let files = [];
+  let dragSrcIdx = null;
+
+  const dropZone      = document.getElementById('dropZone');
+  const fileInput     = document.getElementById('fileInput');
+  const fileListEl    = document.getElementById('fileList');
+  const fileListSec   = document.getElementById('fileListSection');
+  const emptyState    = document.getElementById('emptyState');
+  const fileCountEl   = document.getElementById('fileCount');
+  const mergeBtn      = document.getElementById('mergeBtn');
+  const downloadLink  = document.getElementById('downloadLink');
+  const statusBox     = document.getElementById('statusBox');
+  const progressWrap  = document.getElementById('progressWrap');
+  const progressBar   = document.getElementById('progressBar');
+
+  dropZone.addEventListener('click', () => fileInput.click());
+  dropZone.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') fileInput.click(); });
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault(); dropZone.classList.remove('drag-over');
+    const newFiles = Array.from(e.dataTransfer.files).filter(f => f.type === 'application/pdf');
+    if (newFiles.length) addFiles(newFiles);
+    else showStatus('Apenas arquivos PDF são aceitos.', 'error');
+  });
+  fileInput.addEventListener('change', e => {
+    if (e.target.files.length) addFiles(Array.from(e.target.files));
+    fileInput.value = '';
+  });
+
+  function formatSize(b) {
+    if (b < 1024) return b + ' B';
+    if (b < 1048576) return (b/1024).toFixed(1) + ' KB';
+    return (b/1048576).toFixed(1) + ' MB';
+  }
+
+  function addFiles(newFiles) {
+    newFiles.forEach(f => files.push({ file: f, id: Math.random().toString(36).slice(2) }));
+    resetOutput(); renderList();
+  }
+
+  function renderList() {
+    fileListEl.innerHTML = '';
+    if (!files.length) {
+      fileListSec.style.display = 'none';
+      emptyState.style.display = 'block';
+      return;
+    }
+    fileListSec.style.display = 'block';
+    emptyState.style.display = 'none';
+    fileCountEl.textContent = files.length + ' arquivo' + (files.length > 1 ? 's' : '');
+
+    files.forEach((item, idx) => {
+      const el = document.createElement('div');
+      el.className = 'file-item';
+      el.draggable = true;
+      el.dataset.idx = idx;
+      el.innerHTML = `
+        <i class="ti ti-grip-vertical drag-handle"></i>
+        <i class="ti ti-file-type-pdf file-icon"></i>
+        <div class="file-info">
+          <div class="file-name" title="${item.file.name}">${item.file.name}</div>
+          <div class="file-size">${formatSize(item.file.size)}</div>
+        </div>
+        <span class="order-badge">${idx + 1}º</span>
+        <button class="remove-btn" onclick="removeFile(${idx})" title="Remover">
+          <i class="ti ti-x"></i>
+        </button>
+      `;
+      el.addEventListener('dragstart', e => { dragSrcIdx = idx; setTimeout(() => el.classList.add('dragging'), 0); e.dataTransfer.effectAllowed = 'move'; });
+      el.addEventListener('dragend', () => el.classList.remove('dragging'));
+      el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('drag-over'); });
+      el.addEventListener('dragleave', () => el.classList.remove('drag-over'));
+      el.addEventListener('drop', e => {
+        e.preventDefault(); el.classList.remove('drag-over');
+        if (dragSrcIdx !== null && dragSrcIdx !== idx) {
+          const moved = files.splice(dragSrcIdx, 1)[0];
+          files.splice(idx, 0, moved);
+          dragSrcIdx = null; resetOutput(); renderList();
+        }
+      });
+      fileListEl.appendChild(el);
+    });
+  }
+
+  function removeFile(idx) { files.splice(idx, 1); resetOutput(); renderList(); }
+  function clearAll() { files = []; resetOutput(); renderList(); hideStatus(); }
+
+  function resetOutput() {
+    downloadLink.style.display = 'none';
+    mergeBtn.style.display = '';
+    hideStatus();
+  }
+
+  const statusIcons = { info: 'ti-info-circle', success: 'ti-circle-check', error: 'ti-alert-circle', loading: 'ti-loader' };
+  function showStatus(msg, type) {
+    statusBox.className = 'status-box ' + type;
+    statusBox.innerHTML = `<i class="ti ${statusIcons[type] || 'ti-info-circle'}"></i> ${msg}`;
+  }
+  function hideStatus() { statusBox.className = 'status-box'; statusBox.innerHTML = ''; progressWrap.style.display = 'none'; }
+
+  function setProgress(pct) { progressWrap.style.display = 'block'; progressBar.style.width = pct + '%'; }
+
+  async function mergePDFs() {
+    if (files.length < 2) { showStatus('Adicione pelo menos 2 arquivos PDF para unificar.', 'error'); return; }
+    mergeBtn.disabled = true;
+    showStatus('Unificando arquivos, aguarde…', 'loading');
+    setProgress(5);
+    try {
+      const { PDFDocument } = PDFLib;
+      const merged = await PDFDocument.create();
+      const total = files.length;
+      for (let i = 0; i < total; i++) {
+        const buf = await files[i].file.arrayBuffer();
+        setProgress(10 + Math.round((i / total) * 78));
+        const doc = await PDFDocument.load(buf);
+        const pages = await merged.copyPages(doc, doc.getPageIndices());
+        pages.forEach(p => merged.addPage(p));
+      }
+      setProgress(95);
+      const pdfBytes = await merged.save();
+      setProgress(100);
+      const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      const name = (document.getElementById('outputName').value.trim() || 'unificado') + '.pdf';
+      downloadLink.href = url;
+      downloadLink.download = name;
+      downloadLink.style.display = 'inline-flex';
+      mergeBtn.style.display = 'none';
+      showStatus('Pronto! ' + total + ' arquivos unificados com sucesso.', 'success');
+      setTimeout(() => { progressWrap.style.display = 'none'; }, 800);
+    } catch (err) {
+      showStatus('Erro ao processar: ' + err.message, 'error');
+      progressWrap.style.display = 'none';
+    } finally {
+      mergeBtn.disabled = false;
+    }
+  }
+
+  renderList();
+</script>
+</body>
+</html>
